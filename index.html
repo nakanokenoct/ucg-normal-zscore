@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Echo Z-score</title>
+
+<!-- ─── PWA: Theme & color ─── -->
+<meta name="theme-color" content="#0d1117">
+<meta name="color-scheme" content="dark">
+
+<!-- ─── PWA: iOS Safari ─── -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Echo Z">
+<meta name="format-detection" content="telephone=no">
+
+<!-- ─── PWA: Icons (inline SVG data URL) ─── -->
+<link rel="icon" type="image/svg+xml"
+  href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%2296%22%20fill%3D%22%230d1117%22/%3E%3Cg%20transform%3D%22translate%28256%20256%29%22%3E%3Cpath%20d%3D%22M0%2C80%20C-50%2C30%20-120%2C-10%20-120%2C-80%20C-120%2C-130%20-80%2C-160%20-40%2C-160%20C-15%2C-160%200%2C-145%200%2C-120%20C0%2C-145%2015%2C-160%2040%2C-160%20C80%2C-160%20120%2C-130%20120%2C-80%20C120%2C-10%2050%2C30%200%2C80%20Z%22%20fill%3D%22%23f85149%22%20stroke%3D%22%2358a6ff%22%20stroke-width%3D%226%22/%3E%3Cpath%20d%3D%22M-140%2C-30%20L-70%2C-30%20L-50%2C-70%20L-30%2C40%20L-10%2C-90%20L10%2C30%20L30%2C-30%20L60%2C-30%20L80%2C-50%20L100%2C-30%20L140%2C-30%22%20fill%3D%22none%22%20stroke%3D%22%233fb950%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ctext%20x%3D%220%22%20y%3D%22135%22%20font-family%3D%22Arial%20Black%2C%20sans-serif%22%20font-size%3D%2264%22%20font-weight%3D%22900%22%20text-anchor%3D%22middle%22%20fill%3D%22%2358a6ff%22%3EZ%3C/text%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon"
+  href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%2296%22%20fill%3D%22%230d1117%22/%3E%3Cg%20transform%3D%22translate%28256%20256%29%22%3E%3Cpath%20d%3D%22M0%2C80%20C-50%2C30%20-120%2C-10%20-120%2C-80%20C-120%2C-130%20-80%2C-160%20-40%2C-160%20C-15%2C-160%200%2C-145%200%2C-120%20C0%2C-145%2015%2C-160%2040%2C-160%20C80%2C-160%20120%2C-130%20120%2C-80%20C120%2C-10%2050%2C30%200%2C80%20Z%22%20fill%3D%22%23f85149%22%20stroke%3D%22%2358a6ff%22%20stroke-width%3D%226%22/%3E%3Cpath%20d%3D%22M-140%2C-30%20L-70%2C-30%20L-50%2C-70%20L-30%2C40%20L-10%2C-90%20L10%2C30%20L30%2C-30%20L60%2C-30%20L80%2C-50%20L100%2C-30%20L140%2C-30%22%20fill%3D%22none%22%20stroke%3D%22%233fb950%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ctext%20x%3D%220%22%20y%3D%22135%22%20font-family%3D%22Arial%20Black%2C%20sans-serif%22%20font-size%3D%2264%22%20font-weight%3D%22900%22%20text-anchor%3D%22middle%22%20fill%3D%22%2358a6ff%22%3EZ%3C/text%3E%3C/g%3E%3C/svg%3E">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@300;400;500&display=swap');
+
+  :root {
+    --bg:        #0d1117;
+    --bg2:       #161b22;
+    --bg3:       #21262d;
+    --border:    #30363d;
+    --text:      #e6edf3;
+    --text2:     #8b949e;
+    --text3:     #484f58;
+    --accent:    #58a6ff;
+    --accent-bg: rgba(88,166,255,0.1);
+    --green:     #3fb950;
+    --green-bg:  rgba(63,185,80,0.12);
+    --yellow:    #d29922;
+    --yellow-bg: rgba(210,153,34,0.12);
+    --red:       #f85149;
+    --red-bg:    rgba(248,81,73,0.12);
+    --radius:    8px;
+    --mono:      'IBM Plex Mono', monospace;
+    --sans:      'IBM Plex Sans JP', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    /* iOS notch/home-indicator safe area */
+    padding-top: env(safe-area-inset-top, 0);
+    padding-bottom: calc(40px + env(safe-area-inset-bottom, 0));
+    padding-left: env(safe-area-inset-left, 0);
+    padding-right: env(safe-area-inset-right, 0);
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-title {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+  .header-sub {
+    font-size: 11px;
+    color: var(--text2);
+    margin-top: 2px;
+    font-family: var(--mono);
+  }
+
+  /* ── Main layout ── */
+  .main { padding: 14px 12px; max-width: 680px; margin: 0 auto; }
+
+  /* ── Patient card ── */
+  .patient-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .patient-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    align-items: end;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--text2);
+    margin-bottom: 5px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .field input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 16px; /* prevent zoom on iOS */
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .bsa-block { text-align: center; }
+  .bsa-label { font-size: 11px; color: var(--text2); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+  .bsa-value { font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--accent); transition: color 0.2s; }
+  .bsa-value.empty { color: var(--text3); }
+
+  /* ── Model toggle ── */
+  .seg {
+    display: flex;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .seg-btn {
+    flex: 1;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-family: var(--sans);
+    font-weight: 400;
+    color: var(--text2);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .seg-btn.active {
+    background: var(--accent);
+    color: #0d1117;
+    font-weight: 500;
+  }
+
+  /* ── Category tabs ── */
+  .tabs-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-bottom: 12px;
+  }
+  .tabs-scroll::-webkit-scrollbar { display: none; }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding-bottom: 2px;
+    width: max-content;
+  }
+  .tab {
+    padding: 6px 12px;
+    font-size: 12px;
+    font-family: var(--sans);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .tab.active {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+  .tab.dim { opacity: 0.35; }
+
+  /* ── Notice ── */
+  .notice {
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 12px;
+    margin-bottom: 10px;
+    line-height: 1.6;
+  }
+  .notice.warn  { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(210,153,34,0.25); }
+  .notice.info  { background: var(--accent-bg); color: var(--accent);  border: 1px solid rgba(88,166,255,0.2); }
+  .notice.muted { background: var(--bg3); color: var(--text2); border: 1px solid var(--border); }
+  .notice a { color: var(--accent); text-decoration: none; }
+
+  /* ── Table header ── */
+  .tbl-head {
+    display: grid;
+    grid-template-columns: minmax(0,2fr) 80px 72px 76px 76px;
+    gap: 4px;
+    padding: 0 10px 6px;
+    font-size: 10px;
+    color: var(--text3);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .tbl-head span { text-align: center; }
+  .tbl-head span:first-child { text-align: left; }
+
+  /* ── Row ── */
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0,2fr) 80px 72px 76px 76px;
+    gap: 4px;
+    align-items: center;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 10px;
+    margin-bottom: 5px;
+    transition: opacity 0.15s;
+  }
+  .row.dim { opacity: 0.3; }
+
+  .row-label { }
+  .row-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .row-sub { font-size: 10px; color: var(--text3); margin-top: 1px; }
+  .row-timing { font-size: 10px; color: #6e8ab0; margin-top: 2px; font-family: var(--mono); }
+
+  .badge-src {
+    font-size: 9px;
+    background: var(--green-bg);
+    color: var(--green);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-family: var(--mono);
+  }
+  .badge-na {
+    font-size: 9px;
+    background: var(--bg3);
+    color: var(--text3);
+    border-radius: 3px;
+    padding: 1px 5px;
+  }
+
+  .row input[type=number] {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 15px;
+    padding: 5px 6px;
+    text-align: center;
+    outline: none;
+    -webkit-appearance: none;
+    transition: border-color 0.15s;
+  }
+  .row input[type=number]:focus { border-color: var(--accent); }
+  .row input:disabled { opacity: 0.3; }
+
+  .pred-val {
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text2);
+  }
+
+  .pct-cell { text-align: center; }
+  .pct-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .zscore-cell { text-align: center; }
+  .z-val {
+    font-family: var(--mono);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .z-label { font-size: 10px; margin-top: 1px; }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-top: 14px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+  /* ── Footer ── */
+  .footer {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text3);
+    line-height: 1.8;
+    font-family: var(--mono);
+  }
+  .footer a { color: #3b6ea8; text-decoration: none; }
+
+  /* ── Remove number input spinners ── */
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type=number] { -moz-appearance: textfield; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">小児心エコー Z-score / % of Normal</div>
+  <div class="header-sub">PHN · BCH (Colan) · ASE 2024</div>
+</div>
+
+<div class="main">
+
+  <!-- Patient inputs -->
+  <div class="patient-card">
+    <div class="patient-row">
+      <div class="field">
+        <label>身長 cm</label>
+        <input type="number" id="ht" inputmode="decimal" placeholder="110">
+      </div>
+      <div class="field">
+        <label>体重 kg</label>
+        <input type="number" id="wt" inputmode="decimal" placeholder="20">
+      </div>
+      <div class="bsa-block">
+        <div class="bsa-label">BSA m²</div>
+        <div class="bsa-value empty" id="bsa-disp">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model toggle -->
+  <div class="seg" id="model-seg">
+    <button class="seg-btn active" data-m="phn">PHN (Lopez 2017)</button>
+    <button class="seg-btn" data-m="bch">BCH (Colan)</button>
+  </div>
+
+  <!-- Model info -->
+  <div id="model-info"></div>
+
+  <!-- Category tabs -->
+  <div class="tabs-scroll">
+    <div class="tabs" id="cat-tabs"></div>
+  </div>
+
+  <!-- Notice area -->
+  <div id="notice-area"></div>
+
+  <!-- Table header -->
+  <div class="tbl-head">
+    <span>部位</span>
+    <span>計測値mm</span>
+    <span>予測mm</span>
+    <span>%Normal</span>
+    <span>Z-score</span>
+  </div>
+
+  <!-- Rows -->
+  <div id="rows"></div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="dot" style="background:var(--green)"></div>|Z|&lt;2 正常</div>
+    <div class="legend-item"><div class="dot" style="background:var(--yellow)"></div>2–2.5 境界</div>
+    <div class="legend-item"><div class="dot" style="background:var(--yellow)"></div>2.5–3 異常疑</div>
+    <div class="legend-item"><div class="dot" style="background:var(--red)"></div>≥3 異常</div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    ⚠ 参考用。臨床判断は原著参照のこと。<br>
+    PHN係数: <a href="https://www.pediatricheartnetwork.org/forresearchers/echo-z-scores/">pediatricheartnetwork.org</a> (公式精密値) ｜ Lopez L et al. Circ Cardiovasc Imaging 2017;10:e006979<br>
+    BCH: Sluysmans T, Colan SD. In: Echocardiography in Pediatric and CHD. Wiley-Blackwell 2009. Appendix 1<br>
+    BCH Ao弁輪・バルサルバ洞: Colan SD et al. JACC 2006;47:1858–65<br>
+    ASE 2024: Lopez L et al. JASE 2024;37:119–170 ｜ BSA: Haycock GB et al. J Pediatr 1978;93:62–66
+  </div>
+
+</div>
+
+<script>
+// ── BSA ─────────────────────────────────────────────────────
+const calcBSA = (h,w) => (!h||!w||h<=0||w<=0) ? null
+  : 0.024265 * Math.pow(h,0.3964) * Math.pow(w,0.5378);
+
+// ── Data ────────────────────────────────────────────────────
+// PHN係数: PHN公式サイト (pediatricheartnetwork.org/forresearchers/echo-z-scores) の精密値
+// 原著: Lopez L et al. Circ Cardiovasc Imaging 2017;10:e006979
+// 弁輪径は AP（前後径）に統一（PVは長軸概念がないため SAX = AP相当を採用）
+// timing: 各計測のタイミング (ASE 2024 / 2010)
+const CATS = {
+  "大動脈": { items: [
+    { k:"ann",  l:"Ao弁輪径 (ANN)",     s:"Aortic Annulus",            t:"収縮期（弁開放時）PSLA",
+      phn:{a:0.50,mean:1.48,sd:0.14,slope:1.506884773,ic:-0.016599775},
+      bch:{slope:1.55,exp:0.5,sdi:0.060,sds:0.083,src:"JACC 2006"} },
+    { k:"root", l:"大動脈基部径 (ROOT)", s:"Aortic Root / Sinus of Valsalva", t:"拡張末期 PSLA",
+      phn:{a:0.50,mean:2.06,sd:0.18,slope:2.034421612,ic:0.025841881},
+      bch:{slope:2.02,exp:0.5,sdi:0.098,sds:0.120,src:"JACC 2006"} },
+    { k:"stj",  l:"STJ径 (STJ)",         s:"Sinotubular Junction",      t:"拡張末期 PSLA",
+      phn:{a:0.50,mean:1.69,sd:0.16,slope:1.706720717,ic:-0.010501014}, bch:null },
+    { k:"aao",  l:"上行大動脈径 (AAO)",  s:"Ascending Aorta",            t:"拡張末期 PSLA",
+      phn:{a:0.50,mean:1.79,sd:0.18,slope:1.742197392,ic:0.037633274}, bch:null },
+  ]},
+  "左室": { items: [
+    { k:"lvedd", l:"LVEDD",              s:"LV End-Diastolic Diam.",     t:"拡張末期 QRS onset 短軸",
+      phn:{a:0.45,mean:3.89,sd:0.33,slope:3.843553561,ic:0.045047560}, bch:null },
+    { k:"lvst",  l:"IVSd (LVST)",         s:"Septum thickness (diastole)", t:"拡張末期（LVEDDと同フレーム）",
+      phn:{a:0.40,mean:0.58,sd:0.09,slope:0.566410942,ic:0.008416262}, bch:null },
+    { k:"lvpwt", l:"LVPWd (LVPWT)",       s:"LV Posterior Wall (diastole)", t:"拡張末期（LVEDDと同フレーム）",
+      phn:{a:0.40,mean:0.57,sd:0.09,slope:0.572766918,ic:-0.006805387}, bch:null },
+  ]},
+  "弁輪径": { items: [
+    // すべて AP（前後径）に統一。PVのみ短軸・長軸両方を表示
+    { k:"mvap", l:"僧帽弁輪径 AP (MVAP)",  s:"Mitral Annulus AP", t:"拡張末期 PSLA（前後径）",
+      phn:{a:0.50,mean:2.31,sd:0.24,slope:2.208397289,ic:0.082924814}, bch:null },
+    { k:"tvap", l:"三尖弁輪径 AP (TVAP)",  s:"Tricuspid Annulus AP", t:"拡張末期 PSSA（前後径）",
+      phn:{a:0.50,mean:2.36,sd:0.28,slope:2.431341306,ic:-0.060825454}, bch:null },
+    { k:"pvsax", l:"肺動脈弁輪径 短軸 (PVSAX)", s:"PV Annulus Short-axis (= AP)", t:"収縮期（弁開放時）PSSA（前後径）",
+      phn:{a:0.50,mean:1.91,sd:0.24,slope:1.907058780,ic:0.009528205}, bch:null },
+    { k:"pvlax", l:"肺動脈弁輪径 長軸 (PVLAX)", s:"PV Annulus Long-axis", t:"収縮期（弁開放時）RVOT長軸",
+      phn:{a:0.50,mean:2.01,sd:0.28,slope:2.286834232,ic:-0.220768333}, bch:null },
+  ]},
+  "肺動脈": { items: [
+    { k:"mpa",   l:"主肺動脈 (MPA)",     s:"Main Pulmonary Artery",     t:"収縮末期（最大径）PSSA",
+      phn:{a:0.50,mean:1.82,sd:0.24,slope:1.682071763,ic:0.117718176}, bch:null },
+    { k:"rpa",   l:"右肺動脈 (RPA)",     s:"Right Pulmonary Artery",    t:"収縮末期 胸骨上窩短軸",
+      phn:{a:0.50,mean:1.07,sd:0.18,slope:1.088778500,ic:-0.008988176}, bch:null },
+    { k:"lpa",   l:"左肺動脈 (LPA)",     s:"Left Pulmonary Artery",     t:"収縮末期 胸骨上窩短軸",
+      phn:{a:0.50,mean:1.10,sd:0.18,slope:1.109745289,ic:0.001348966}, bch:null },
+  ]},
+  "大動脈弓": { items: [
+    { k:"archp", l:"横行弓近位径 (ARCHPROX)", s:"Proximal Transverse Arch", t:"拡張末期 胸骨上窩長軸",
+      phn:{a:0.50,mean:1.53,sd:0.23,slope:1.729068410,ic:-0.164254288}, bch:null },
+    { k:"archd", l:"横行弓遠位径 (ARCHDIST)", s:"Distal Transverse Arch", t:"拡張末期 胸骨上窩長軸",
+      phn:{a:0.50,mean:1.36,sd:0.19,slope:1.436019255,ic:-0.064930281}, bch:null },
+    { k:"isth",  l:"大動脈峡部径 (ISTH)",     s:"Aortic Isthmus",         t:"拡張末期 胸骨上窩長軸",
+      phn:{a:0.50,mean:1.25,sd:0.18,slope:1.182100289,ic:0.060606576}, bch:null },
+  ]},
+  "冠動脈": { items: [
+    { k:"lmca",  l:"LMCA径",         s:"Left Main CA (mm)",          t:"拡張末期（動き最小）PSSA",
+      phn:{a:0.45,mean:2.95,sd:0.57,slope:2.820117190,ic:0.110674881,mm:true}, bch:null },
+    { k:"lad",   l:"LAD近位径",       s:"Proximal LAD (mm)",          t:"拡張末期 PSSA",
+      phn:{a:0.45,mean:1.90,sd:0.34,slope:1.839996768,ic:0.052951441,mm:true}, bch:null },
+    { k:"rca",   l:"RCA近位径",       s:"Proximal RCA (mm)",          t:"拡張末期 PSSA/心尖部短軸",
+      phn:{a:0.45,mean:2.32,sd:0.55,slope:2.301336377,ic:0.012047694,mm:true}, bch:null },
+  ]},
+};
+
+// ── State ────────────────────────────────────────────────────
+let state = { h:'', w:'', method:'phn', tab:'大動脈', vals:{} };
+
+// ── Compute ──────────────────────────────────────────────────
+// 予測値のみ（BSAだけで計算）
+function predOnlyPhn(p, BSA) {
+  if (!BSA||!p) return null;
+  const bp   = Math.pow(BSA, p.a);
+  const pred = p.slope*bp + p.ic;
+  if (pred<=0) return null;
+  return (p.mm ? pred : pred*10).toFixed(1);
+}
+
+function predOnlyBch(b, BSA) {
+  if (!BSA||!b) return null;
+  const mean_cm = b.slope * Math.pow(BSA, b.exp);
+  if (mean_cm<=0) return null;
+  return (mean_cm*10).toFixed(1);
+}
+
+// Z-score・%Normal（計測値がある場合のみ）
+function compPhn(obs_mm, p, BSA) {
+  if (!obs_mm||obs_mm<=0||!BSA||!p) return null;
+  const obs = p.mm ? obs_mm : obs_mm/10;
+  const bp  = Math.pow(BSA, p.a);
+  const pred = p.slope*bp + p.ic;
+  if (pred<=0) return null;
+  const z = (obs/bp - p.mean)/p.sd;
+  return { z, pred:(p.mm?pred:pred*10).toFixed(1), pct:((obs/pred)*100).toFixed(0) };
+}
+
+function compBch(obs_mm, b, BSA) {
+  if (!obs_mm||obs_mm<=0||!BSA||!b) return null;
+  const obs_cm  = obs_mm/10;
+  const mean_cm = b.slope * Math.pow(BSA, b.exp);
+  const sd_cm   = b.sdi + b.sds * BSA;
+  if (sd_cm<=0||mean_cm<=0) return null;
+  const z = (obs_cm - mean_cm)/sd_cm;
+  return { z, pred:(mean_cm*10).toFixed(1), pct:((obs_cm/mean_cm)*100).toFixed(0) };
+}
+
+function zCol(z) {
+  const a = Math.abs(z);
+  if (a<2)   return { c:'var(--green)', bg:'var(--green-bg)', l:'正常' };
+  if (a<2.5) return { c:'var(--yellow)', bg:'var(--yellow-bg)', l:'境界' };
+  if (a<3)   return { c:'var(--yellow)', bg:'var(--yellow-bg)', l:'異常疑' };
+  return { c:'var(--red)', bg:'var(--red-bg)', l:'異常' };
+}
+
+// ── Render ───────────────────────────────────────────────────
+function render() {
+  const BSA = calcBSA(parseFloat(state.h), parseFloat(state.w));
+  const bsaEl = document.getElementById('bsa-disp');
+  if (BSA) { bsaEl.textContent = BSA.toFixed(3); bsaEl.classList.remove('empty'); }
+  else      { bsaEl.textContent = '—'; bsaEl.classList.add('empty'); }
+
+  const isBch = state.method==='bch';
+  const cat   = CATS[state.tab];
+
+  // model info
+  const mi = document.getElementById('model-info');
+  if (isBch) {
+    mi.innerHTML = `<div class="notice warn">
+      ⚠ BCH係数が公開査読論文に掲載されているのは <strong>Ao弁輪径・バルサルバ洞のみ</strong>（JACC 2006）。
+      その他の全項目は <a href="https://zscore.chboston.org">zscore.chboston.org</a> を使用のこと。
+    </div>`;
+  } else {
+    mi.innerHTML = '';
+  }
+
+  // tabs
+  const tabsEl = document.getElementById('cat-tabs');
+  tabsEl.innerHTML = Object.keys(CATS).map(t => {
+    const noSupp = isBch && !CATS[t].items.some(i=>i.bch);
+    return `<button class="tab${t===state.tab?' active':''}${noSupp?' dim':''}" data-t="${t}">${t}</button>`;
+  }).join('');
+
+  // notice
+  const na = document.getElementById('notice-area');
+  const bchCount = cat.items.filter(i=>i.bch).length;
+  if (isBch && !cat.items.some(i=>i.bch)) {
+    na.innerHTML = `<div class="notice muted">このカテゴリはBCH未対応。<a href="https://zscore.chboston.org">zscore.chboston.org</a> を使用のこと。</div>`;
+  } else if (isBch && bchCount < cat.items.length) {
+    na.innerHTML = `<div class="notice warn">BCH対応は ${bchCount}/${cat.items.length} 項目のみ。</div>`;
+  } else if (state.tab==='冠動脈') {
+    na.innerHTML = `<div class="notice info">冠動脈のみ計測単位 <strong>mm</strong>。川崎病の治療閾値判断はBCH Zスコア基準で。</div>`;
+  } else {
+    na.innerHTML = '';
+  }
+
+  // rows
+  const rowsEl = document.getElementById('rows');
+  rowsEl.innerHTML = cat.items.map(item => {
+    const notSupp = isBch && !item.bch;
+    const obs = parseFloat(state.vals[item.k]);
+    const res = notSupp ? null : (isBch ? compBch(obs,item.bch,BSA) : compPhn(obs,item.phn,BSA));
+    const zc  = res ? zCol(res.z) : null;
+    const zFmt = res ? (res.z>0?'+':'') + res.z.toFixed(2) : null;
+
+    // 予測値: 計測値なくてもBSAがあれば表示
+    const predStr = notSupp ? null
+      : res ? res.pred
+      : isBch ? predOnlyBch(item.bch, BSA)
+      : predOnlyPhn(item.phn, BSA);
+
+    const badgeHtml = isBch && item.bch
+      ? `<span class="badge-src">${item.bch.src}</span>`
+      : notSupp ? '<span class="badge-na">非対応</span>' : '';
+
+    return `<div class="row${notSupp?' dim':''}">
+      <div class="row-label">
+        <div class="row-name">${item.l} ${badgeHtml}</div>
+        <div class="row-sub">${item.s}</div>
+        <div class="row-timing">⏱ ${item.t}</div>
+      </div>
+      <div>
+        <input type="number" inputmode="decimal" data-k="${item.k}"
+          value="${state.vals[item.k]||''}" placeholder="—"
+          ${notSupp?'disabled':''}>
+      </div>
+      <div class="pred-val" style="color:${predStr?'var(--text2)':'var(--text3)'}">${predStr||'—'}</div>
+      <div class="pct-cell">
+        ${res
+          ? `<span class="pct-badge" style="background:${zc.bg};color:${zc.c}">${res.pct}%</span>`
+          : `<span style="color:var(--text3)">—</span>`}
+      </div>
+      <div class="zscore-cell">
+        ${res
+          ? `<div class="z-val" style="color:${zc.c}">${zFmt}</div>
+             <div class="z-label" style="color:${zc.c}">${zc.l}</div>`
+          : `<span style="color:var(--text3)">—</span>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Events ───────────────────────────────────────────────────
+document.getElementById('ht').addEventListener('input', e => { state.h=e.target.value; render(); });
+document.getElementById('wt').addEventListener('input', e => { state.w=e.target.value; render(); });
+
+document.getElementById('model-seg').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]');
+  if (!b) return;
+  state.method = b.dataset.m;
+  document.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x.dataset.m===state.method));
+  render();
+});
+
+document.getElementById('cat-tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]');
+  if (!b) return;
+  state.tab = b.dataset.t;
+  render();
+});
+
+document.getElementById('rows').addEventListener('input', e => {
+  const inp = e.target.closest('input[data-k]');
+  if (!inp) return;
+  state.vals[inp.dataset.k] = inp.value;
+  // re-render only value cells without full redraw for smoother UX
+  const BSA = calcBSA(parseFloat(state.h), parseFloat(state.w));
+  const isBch = state.method==='bch';
+  const item = CATS[state.tab].items.find(i=>i.k===inp.dataset.k);
+  if (!item) return;
+  const notSupp = isBch && !item.bch;
+  const obs = parseFloat(state.vals[item.k]);
+  const res = notSupp ? null : (isBch ? compBch(obs,item.bch,BSA) : compPhn(obs,item.phn,BSA));
+  const zc  = res ? zCol(res.z) : null;
+  const zFmt = res ? (res.z>0?'+':'') + res.z.toFixed(2) : null;
+
+  const row = inp.closest('.row');
+  const cells = row.children;
+  // pred: 計測値なくてもBSAがあれば表示
+  const predStr = res ? res.pred
+    : isBch ? predOnlyBch(item.bch, BSA)
+    : predOnlyPhn(item.phn, BSA);
+  cells[2].textContent = predStr || '—';
+  cells[2].style.color = predStr ? 'var(--text2)' : 'var(--text3)';
+  // pct
+  cells[3].innerHTML = res
+    ? `<span class="pct-badge" style="background:${zc.bg};color:${zc.c}">${res.pct}%</span>`
+    : `<span style="color:var(--text3)">—</span>`;
+  // z
+  cells[4].innerHTML = res
+    ? `<div class="z-val" style="color:${zc.c}">${zFmt}</div><div class="z-label" style="color:${zc.c}">${zc.l}</div>`
+    : `<span style="color:var(--text3)">—</span>`;
+});
+
+render();
+
+// ═══════════════════════════════════════════════════════════════
+// PWA: Manifest (inline) + Service Worker (inline) + Install hint
+// ═══════════════════════════════════════════════════════════════
+
+const ICON_URL = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%2296%22%20fill%3D%22%230d1117%22/%3E%3Cg%20transform%3D%22translate%28256%20256%29%22%3E%3Cpath%20d%3D%22M0%2C80%20C-50%2C30%20-120%2C-10%20-120%2C-80%20C-120%2C-130%20-80%2C-160%20-40%2C-160%20C-15%2C-160%200%2C-145%200%2C-120%20C0%2C-145%2015%2C-160%2040%2C-160%20C80%2C-160%20120%2C-130%20120%2C-80%20C120%2C-10%2050%2C30%200%2C80%20Z%22%20fill%3D%22%23f85149%22%20stroke%3D%22%2358a6ff%22%20stroke-width%3D%226%22/%3E%3Cpath%20d%3D%22M-140%2C-30%20L-70%2C-30%20L-50%2C-70%20L-30%2C40%20L-10%2C-90%20L10%2C30%20L30%2C-30%20L60%2C-30%20L80%2C-50%20L100%2C-30%20L140%2C-30%22%20fill%3D%22none%22%20stroke%3D%22%233fb950%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ctext%20x%3D%220%22%20y%3D%22135%22%20font-family%3D%22Arial%20Black%2C%20sans-serif%22%20font-size%3D%2264%22%20font-weight%3D%22900%22%20text-anchor%3D%22middle%22%20fill%3D%22%2358a6ff%22%3EZ%3C/text%3E%3C/g%3E%3C/svg%3E';
+
+// ─── Manifest をインラインで生成し Blob URL として注入 ───
+const manifest = {
+  name: '小児心エコー Z-score',
+  short_name: 'Echo Z',
+  description: 'PHN/BCH モデルによる Z-score・%Normal 計算ツール',
+  start_url: location.pathname,
+  scope:     location.pathname.replace(/[^/]*$/, ''),
+  display: 'standalone',
+  orientation: 'portrait',
+  background_color: '#0d1117',
+  theme_color: '#0d1117',
+  icons: [
+    { src: ICON_URL, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' },
+    { src: ICON_URL, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }
+  ]
+};
+const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+const manifestUrl  = URL.createObjectURL(manifestBlob);
+const linkEl = document.createElement('link');
+linkEl.rel = 'manifest';
+linkEl.href = manifestUrl;
+document.head.appendChild(linkEl);
+
+// ─── Service Worker（インライン → Blob URL から登録） ───
+// オフラインで動作させるため、初回アクセス時にHTML自体をキャッシュする
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const swCode = `
+    const CACHE = 'echo-z-v1';
+    const URLS_TO_CACHE = [self.registration.scope];
+
+    self.addEventListener('install', e => {
+      self.skipWaiting();
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(URLS_TO_CACHE)));
+    });
+
+    self.addEventListener('activate', e => {
+      e.waitUntil(self.clients.claim());
+    });
+
+    self.addEventListener('fetch', e => {
+      if (e.request.method !== 'GET') return;
+      e.respondWith(
+        caches.match(e.request).then(cached => {
+          // Stale-while-revalidate: キャッシュ即返し、裏で更新
+          const fetched = fetch(e.request).then(res => {
+            if (res && res.status === 200 && res.type === 'basic') {
+              const clone = res.clone();
+              caches.open(CACHE).then(c => c.put(e.request, clone));
+            }
+            return res;
+          }).catch(() => cached);
+          return cached || fetched;
+        })
+      );
+    });
+  `;
+  const swBlob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swUrl, { scope: location.pathname.replace(/[^/]*$/, '') })
+    .catch(err => console.log('SW registration failed:', err));
+}
+
+// ─── インストール案内（iOS Safari は beforeinstallprompt が無いので独自に） ───
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+                  || window.navigator.standalone === true;
+const dismissedKey = 'echoZ_installDismissed';
+
+if (!isStandalone && !sessionStorage.getItem(dismissedKey)) {
+  // 5秒後に案内バナーを表示
+  setTimeout(() => {
+    if (sessionStorage.getItem(dismissedKey)) return;
+    const banner = document.createElement('div');
+    banner.id = 'install-banner';
+    banner.innerHTML = isIos
+      ? `<div class="ib-text">
+          <strong>📱 アプリのように使う</strong><br>
+          <span>共有 <span style="display:inline-block;vertical-align:-2px">⬆️</span> →「ホーム画面に追加」</span>
+        </div>
+        <button class="ib-close" aria-label="閉じる">✕</button>`
+      : `<div class="ib-text">
+          <strong>📱 アプリのようにインストール</strong><br>
+          <span>メニュー(︙) →「ホーム画面に追加」</span>
+        </div>
+        <button class="ib-close" aria-label="閉じる">✕</button>`;
+    banner.style.cssText = `
+      position: fixed; bottom: 12px; left: 12px; right: 12px; z-index: 999;
+      background: var(--bg2); border: 1px solid var(--accent); border-radius: 12px;
+      padding: 12px 14px; display: flex; align-items: center; gap: 12px;
+      font-size: 13px; color: var(--text); box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+      animation: slideUp 0.3s ease-out;
+    `;
+    document.body.appendChild(banner);
+
+    // Animation
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+      #install-banner .ib-text { flex: 1; line-height: 1.5; }
+      #install-banner .ib-text strong { color: var(--accent); }
+      #install-banner .ib-text span:not(strong) { color: var(--text2); font-size: 12px; }
+      #install-banner .ib-close {
+        background: transparent; border: none; color: var(--text2);
+        font-size: 18px; cursor: pointer; padding: 4px 8px;
+      }
+    `;
+    document.head.appendChild(style);
+
+    banner.querySelector('.ib-close').addEventListener('click', () => {
+      banner.remove();
+      sessionStorage.setItem(dismissedKey, '1');
+    });
+  }, 5000);
+}
+</script>
+</body>
+</html>
